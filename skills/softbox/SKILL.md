@@ -1,6 +1,6 @@
 ---
 name: softbox
-description: Turn the user's Windows monitors into a light with the Softbox app. Use when they ask to light up a screen, make a monitor a key light, fill light or ring light, set a color temperature such as 2700K, or turn that light off.
+description: Turn the user's Windows monitors into a light with the Softbox app. Use when they ask to light up a screen, make a monitor a key light, fill light or ring light, set a color temperature such as 2700K, turn that light off, or turn the screens off while the computer keeps working.
 ---
 
 Softbox is a Windows tray app controlled by running its exe. A second run passes the command to the copy already open.
@@ -12,7 +12,9 @@ Softbox is a Windows tray app controlled by running its exe. A second run passes
 Start-Process "<path>\Softbox.exe" 'on --kelvin 2700 --until-mouse'
 ```
 
-Commands: `on`, `off`, `toggle`, `open` (shows the panel), `quit`.
+Commands: `on`, `off`, `toggle`, `screens-off`, `open` (shows the panel), `quit`.
+
+`screens-off` (1.2 or later) turns every monitor off without sleeping, so long jobs keep running. Any mouse or key input brings them back. Never turn screens off with SC_MONITORPOWER instead: on many laptops it puts the computer to sleep.
 
 | Option | Meaning |
 |---|---|

@@ -1,6 +1,6 @@
 # Softbox: turn your monitors into lights
 
-![The same webcam shot lit four ways by Softbox: off, 2700K warm white, 5600K daylight and the blue hex color #3478F6](docs/hero.jpg)
+![A desk seen from behind, with two monitors used as lights by Softbox: off, 2700K warm white, 5600K daylight and the blue hex color #3478F6](docs/hero.jpg)
 
 Softbox is a free Windows app that uses your monitors as a ring light or key light for video calls, webcam recordings and streams. Pick any warmth or color, and your face is lit by the screens already on your desk. It lives in the tray, next to the clock.
 
@@ -16,10 +16,10 @@ The app isn't code-signed, so Windows may warn you the first time. Choose **More
 
 ## Any white, any color
 
-<img src="docs/panel.png" alt="Softbox panel set to 2700K white, with warmth and brightness sliders" width="348" align="top"> <img src="docs/panel-color.png" alt="Softbox panel set to hex color #3478F6, with saved colors and a hue slider" width="348" align="top">
+<img src="docs/panel.png" alt="Softbox panel set to 2700K white, with a warm to cool picker and a brightness slider" width="348" align="top"> <img src="docs/panel-color.png" alt="Softbox panel set to hex color #3478F6, with a color picker, hex code box and saved colors" width="348" align="top">
 
-- **Color temperature** from 2000K to 9000K, with shortcuts for 2700, 3200, 4300 and 5600.
-- **Any hex code**, or mix a color with the sliders. Save the ones you like; right-click a saved color to remove it.
+- **Color temperature** from 2000K to 9000K. Point anywhere from warm to cool, or click 2700, 3200, 4300 or 5600.
+- **Any color.** Pick it from the color box or type a hex code. Save the ones you like; right-click a saved color to remove it.
 - **Extra brightness.** Softbox turns the monitor's own brightness up while it's lit, then puts it back. This needs a laptop screen or a monitor with DDC/CI.
 
 ## A ring light that leaves room to work
@@ -27,9 +27,15 @@ The app isn't code-signed, so Windows may warn you the first time. Choose **More
 ![A desk with one monitor showing a warm ring of light around its edge and a second monitor lit solid blue](docs/ring.jpg)
 
 - **Full screen or a ring** around the edge, so you can still see what's in the middle.
-- **Each monitor** on or off, adjusted together or separately.
+- **Each monitor** has its own switch. Leave **Sync** on to change them together, or turn it off and click a monitor to give it its own light.
 - **Hidden from screen recordings**, so you can light yourself and capture the same screen.
 - **Goes away when the mouse touches the light.** Moving on an unlit monitor is fine, and you can turn this off.
+
+## Screens off, computer on
+
+**Turn screens off** is at the bottom of the panel and in the tray icon's right-click menu. Every monitor goes dark, and downloads, renders and other long jobs keep running. Move the mouse or press a key to bring them back.
+
+Softbox does this with Windows' own screen timer, because on many laptops switching the screens off directly also puts the computer to sleep. Keep a laptop plugged in for overnight jobs, and don't close the lid unless Windows is set to ignore it.
 
 ## Stream Deck, scripts and Claude
 
@@ -44,6 +50,7 @@ Softbox.exe toggle
 | Command or option | What it does |
 |---|---|
 | `on`, `off`, `toggle` | Control the light |
+| `screens-off` | Turn every monitor off and keep the computer awake |
 | `open`, `quit` | Open the panel or close the app |
 | `--kelvin 2000-9000` | Set the warmth |
 | `--color "#RRGGBB"` | Set an exact color |
@@ -67,6 +74,9 @@ It's approximate, since every monitor shows color a little differently. Night li
 
 **Does it send anything online?**
 No. Softbox never connects to the internet.
+
+**Why did my screens stay on?**
+Another app is asking Windows to keep them on, usually a playing video or a call. Pause it and try again.
 
 **Is there a Mac version?**
 No, Softbox is for Windows only.

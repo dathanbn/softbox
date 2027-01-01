@@ -28,6 +28,7 @@ namespace Softbox
                 return 0;
             }
             if (a[0] == "windows") return Windows();
+            if (a[0] == "screensoff") return Dark(int.Parse(a[1]));
             return Checks();
         }
 
@@ -97,7 +98,7 @@ namespace Softbox
             app.Run(c);
             s.Hotkey = "Ctrl+Alt+L";
             Flyout f = new Flyout(app);
-            ((System.Windows.Controls.CheckBox)f.Window.FindName("Power")).IsChecked = on;
+            if (on) app.Pretend(); // looks lit without lighting the real monitors
             ((System.Windows.Controls.CheckBox)f.Window.FindName("Boost")).IsChecked = true;
             ((System.Windows.Controls.CheckBox)f.Window.FindName("Startup")).IsChecked = true;
             Flyout.Theme(f.Window, a[3] == "light");
@@ -201,6 +202,100 @@ namespace Softbox
             rc.RoutedEvent = System.Windows.UIElement.MouseRightButtonUpEvent;
             ((System.Windows.UIElement)list.Children[6]).RaiseEvent(rc);
             Check("right-click removes a saved color", !s.Colors.Contains("#8A2BE2") && list.Children.Count == 6 && app.lights[f.Id].BackColor.ToArgb() == unchecked((int)0xFF3478F6));
+            // The panel's own controls
+            Flyout p = app.flyout;
+            p.Window.Left = -5000; p.Window.Show(); p.Window.UpdateLayout();
+            System.Windows.Controls.UserControl field = (System.Windows.Controls.UserControl)p.Window.FindName("Field");
+            Func<int, int> lit = delegate(int i) { return app.lights[ds[i].Id].BackColor.ToArgb(); };
+            p.Aim(new System.Windows.Point(field.ActualWidth / 3, 0)); Wait(50);
+            Check("a third of the way along the color box is pure green", (lit(0) & 0xFF00) >> 8 > 200 && (lit(0) & 0xFF00FF) < 0x080008);
+            p.Aim(new System.Windows.Point(field.ActualWidth / 3, field.ActualHeight)); Wait(50);
+            Check("its bottom edge is white", (lit(0) & 0xFF) == (lit(0) >> 8 & 0xFF) && (lit(0) & 0xFF) > 200);
+            Press(p, "White");
+            System.Windows.Controls.Panel marks = (System.Windows.Controls.Panel)p.Window.FindName("Marks");
+            foreach (System.Windows.Controls.Button b in marks.Children)
+            {
+                Click(b); Wait(30);
+                Check("the " + b.Content + " mark", s.For(f.Id).Kelvin == int.Parse((string)b.Content) && box.Text == b.Content + "K");
+                p.Aim(new System.Windows.Point(System.Windows.Controls.Canvas.GetLeft(b) + 20, 50));
+                Check("  sits on the right warmth", s.For(f.Id).Kelvin == int.Parse((string)b.Content));
+            }
+            if (ds.Count > 1)
+            {
+                Check("monitors show their real names", p.units[0].Name.Text == ds[0].Name && p.units[1].Name.Text == ds[1].Name);
+                Check("synced: both match", lit(0) == lit(1));
+                Press(p, "Together"); Wait(30);
+                Click(p.units[1].Pick); Press(p, "Tint"); box.Text = "#FF5FA2"; Wait(50);
+                Check("sync off: only the chosen monitor changes", lit(1) == unchecked((int)0xFFFF5FA2) && lit(0) == LightColor.Shown(s.For(f.Id)).ToArgb() && !s.For(f.Id).UseColor);
+                Press(p, "Ring"); Wait(50);
+                Check("shape is separate too", app.lights[ds[1].Id].Region != null && !s.For(f.Id).Ring);
+                Press(p, "Together"); Wait(50);
+                Check("sync on: both match the chosen one", lit(0) == unchecked((int)0xFFFF5FA2) && lit(1) == lit(0) && s.For(f.Id).Ring);
+                Press(p.units[1].Switch); Wait(400);
+                Check("one monitor off", app.On && app.lights.Count == 1);
+                Press(p.units[0].Switch); Wait(400);
+                Check("last monitor off turns the light off", !app.On && app.lights.Count == 0);
+                Press(p, "Power"); Wait(100);
+                Check("the main switch brings back what was lit", app.On && app.lights.Count == 1 && app.lights.ContainsKey(f.Id));
+                app.SetOn(false); Wait(400);
+                Press(p.units[1].Switch); Wait(100);
+                Check("one switch lights just that monitor", app.On && app.lights.Count == 1 && app.lights.ContainsKey(ds[1].Id));
+                app.SetOn(false); Wait(400);
+                p.Aim(new System.Windows.Point(10, 10)); Wait(100);
+                Check("picking a color turns the light on", app.On);
+            }
+            Click((System.Windows.Controls.Button)p.Window.FindName("More"));
+            Check("Settings opens", ((System.Windows.UIElement)p.Window.FindName("SettingsPage")).IsVisible && !((System.Windows.UIElement)p.Window.FindName("MainPage")).IsVisible);
+            Click((System.Windows.Controls.Button)p.Window.FindName("Done"));
+            Check("and closes", ((System.Windows.UIElement)p.Window.FindName("MainPage")).IsVisible);
+            app.Shutdown();
+            return failed;
+        }
+
+        static void Click(System.Windows.Controls.Button b) { b.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); }
+        static void Press(Flyout p, string name) { Press((System.Windows.Controls.Primitives.ToggleButton)p.Window.FindName(name)); }
+        static void Press(System.Windows.Controls.Primitives.ToggleButton b)
+        {
+            b.IsChecked = b is System.Windows.Controls.RadioButton || b.IsChecked != true;
+            b.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
+
+        // Really turns the screens off for a while, then wakes them with a nudge of the mouse
+        static int Dark(int seconds)
+        {
+            Settings s = new Settings(Path.Combine(Path.GetTempPath(), "softbox-check-" + Guid.NewGuid().ToString("N") + ".txt"));
+            s.Boost = false; s.Hotkey = "";
+            uint ac0, dc0;
+            Native.ReadScreenTimeout(out ac0, out dc0);
+            App app = new App(s);
+            app.screensOff.Changed += delegate { Console.WriteLine(DateTime.Now.ToString("HH:mm:ss.f") + (app.screensOff.Active ? " asked" : " screens back on")); };
+            app.Run(Command.Parse(new string[] { "on" }));
+            Wait(500);
+            app.Run(Command.Parse(new string[] { "screens-off" }));
+            Check("the light goes out first", !app.On);
+            DateTime t = DateTime.UtcNow;
+            while (!app.screensOff.Dark && (DateTime.UtcNow - t).TotalSeconds < 20) Wait(100);
+            Check("screens go dark (" + DateTime.Now.ToString("HH:mm:ss.f") + ")", app.screensOff.Dark);
+            Wait(500);
+            uint ac, dc;
+            Native.ReadScreenTimeout(out ac, out dc);
+            Check("your screen timer is put back (" + ac + "/" + dc + " s)", ac == ac0 && dc == dc0 && s.Restore.Count == 0);
+            DateTime dark = DateTime.UtcNow, last = dark;
+            double gap = 0;
+            while ((DateTime.UtcNow - dark).TotalSeconds < seconds && app.screensOff.Active)
+            {
+                Wait(100);
+                gap = Math.Max(gap, (DateTime.UtcNow - last).TotalSeconds);
+                last = DateTime.UtcNow;
+            }
+            Check("stayed dark for " + (int)(DateTime.UtcNow - dark).TotalSeconds + " s", app.screensOff.Dark && app.screensOff.Active);
+            Check("never paused (longest gap " + gap.ToString("0.00") + " s)", gap < 2);
+            mouse_event(1, 2, 0, 0, UIntPtr.Zero); Wait(100); mouse_event(1, -2, 0, 0, UIntPtr.Zero);
+            t = DateTime.UtcNow;
+            while (app.screensOff.Active && (DateTime.UtcNow - t).TotalSeconds < 10) Wait(100);
+            Check("moving the mouse brings them back", !app.screensOff.Dark && !app.screensOff.Active);
             app.Shutdown();
             return failed;
         }
@@ -225,7 +320,7 @@ namespace Softbox
             c = LightColor.Dim(System.Drawing.Color.White, 50);
             Check("50% gives half the light " + c.R, Math.Abs(Math.Pow(c.R / 255.0, 2.2) - 0.5) < 0.01);
             Command m = Command.Parse(new string[] { "on", "--kelvin", "2700K", "--brightness", "80%", "--screen", "1,2", "--stay" });
-            Check("command line", m.Verb == "on" && m.Kelvin == 2700 && m.Brightness == 80 && m.Screens.Count == 2 && m.MouseOff == false);
+            Check("command line", m.Verb == "on" && m.Kelvin == 2700 && m.Brightness == 80 && m.Screens.Count == 2 && m.MouseOff == false && Command.Parse(new string[] { "screens-off" }).Verb == "screens-off");
             string tf = Path.GetTempFileName();
             Settings ts = new Settings(tf);
             int wrong = 0;

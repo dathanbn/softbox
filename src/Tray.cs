@@ -20,7 +20,7 @@ namespace Softbox
             power = new MenuItem("Turn on", delegate { app.Toggle(); });
             MenuItem startup = new MenuItem("Start with Windows", delegate { app.StartsWithWindows = !app.StartsWithWindows; });
             ContextMenu menu = new ContextMenu(new MenuItem[] {
-                power, new MenuItem("Settings", delegate { app.OpenFlyout(); }), new MenuItem("-"),
+                power, new MenuItem("Turn screens off", delegate { app.TurnScreensOff(); }), new MenuItem("Settings", delegate { app.OpenFlyout(); }), new MenuItem("-"),
                 startup, new MenuItem("Quit Softbox", delegate { app.Quit(); }) });
             menu.Popup += delegate { MenuOpen = true; power.Text = app.On ? "Turn off" : "Turn on"; startup.Checked = app.StartsWithWindows; };
             menu.Collapse += delegate { MenuOpen = false; };
@@ -85,6 +85,8 @@ namespace Softbox
             }
             return b;
         }
+
+        public void Say(string title, string text) { icon.ShowBalloonTip(8000, title, text, ToolTipIcon.None); }
 
         public void Dispose() { icon.Visible = false; icon.Dispose(); }
     }

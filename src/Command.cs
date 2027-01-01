@@ -22,7 +22,7 @@ namespace Softbox
                 string k = a[i].ToLowerInvariant(), next = i + 1 < a.Length ? a[i + 1] : "";
                 switch (k)
                 {
-                    case "on": case "off": case "toggle": case "open": case "quit": case "background": c.Verb = k; break;
+                    case "on": case "off": case "toggle": case "open": case "screens-off": case "quit": case "background": c.Verb = k; break;
                     case "--kelvin": c.Kelvin = Number(k, next.TrimEnd('k', 'K'), 2000, 9000); i++; break;
                     case "--brightness": c.Brightness = Number(k, next.TrimEnd('%'), 1, 100); i++; break;
                     case "--ring": c.Ring = Number(k, next.TrimEnd('%'), 5, 45); i++; break;

@@ -22,6 +22,7 @@ namespace Softbox
         readonly Hotkey hotkey = new Hotkey();
         readonly Timer timer = new Timer();
         readonly Tray tray;
+        internal readonly ScreensOff screensOff;
         internal readonly Flyout flyout;
         Point lastMouse, anchor;
         DateTime lastMove, armAt;
@@ -35,6 +36,9 @@ namespace Softbox
             flyout = new Flyout(this);
             flyout.Dismissed += delegate { Settings.Save(); Arm(); RaiseLights(); };
             tray = new Tray(this, flyout);
+            screensOff = new ScreensOff(s, delegate { booster.Finish(4000); }); // a dark monitor can't take its brightness back
+            screensOff.Changed += KeepAwake;
+            screensOff.Blocked += delegate { tray.Say("The screens stayed on", "Another app is keeping them on. Pause any video, then try again."); };
             hotkey.Pressed += Toggle;
             HotkeyTaken = !hotkey.Set(s.Hotkey);
             timer.Interval = 15;
@@ -43,8 +47,23 @@ namespace Softbox
         }
 
         public ScreenSettings For(Display d) { return Settings.For(d.Id); }
+        internal void Pretend() { On = true; if (Changed != null) Changed(); } // for drawing the panel
         public void OpenFlyout() { flyout.Open(Cursor.Position); }
         public void Toggle() { SetOn(!On); }
+
+        public void TurnScreensOff()
+        {
+            flyout.Close();
+            if (On) SetOn(false);
+            screensOff.Start();
+        }
+
+        // Lit screens stay on. Screens turned off here stay dark, but the computer may not sleep.
+        void KeepAwake()
+        {
+            bool lit = On && Displays.Exists(delegate(Display d) { return For(d).Enabled; });
+            Native.SetThreadExecutionState(0x80000000u | (lit ? 3u : screensOff.Active ? 1u : 0u));
+        }
 
         public void SetOn(bool on)
         {
@@ -76,8 +95,7 @@ namespace Softbox
                 if (isNew) RaiseLights();
             }
             booster.Set(Settings.Boost ? lit : new List<Display>(), Displays);
-            // Keep the displays awake only while something is lit
-            Native.SetThreadExecutionState(lit.Count > 0 ? 0x80000003u : 0x80000000u);
+            KeepAwake();
             if (lights.Count > 0) timer.Start();
             if (Changed != null) Changed();
         }
@@ -161,6 +179,7 @@ namespace Softbox
             if (c.Verb == "on") SetOn(true);
             else if (c.Verb == "off") SetOn(false);
             else if (c.Verb == "toggle") Toggle();
+            else if (c.Verb == "screens-off") TurnScreensOff();
             else Apply();
             if (c.Verb == "open") OpenFlyout();
             Settings.Save();
@@ -169,6 +188,7 @@ namespace Softbox
         public void Shutdown()
         {
             On = false;
+            screensOff.PutBack();
             Settings.Save();
             booster.Set(new List<Display>(), Displays);
             booster.Finish(4000);
