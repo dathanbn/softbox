@@ -69,6 +69,28 @@
       </ControlTemplate></Setter.Value></Setter>
     </Style>
 
+    <Style x:Key="Field" TargetType="TextBox">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="CaretBrush" Value="{DynamicResource Ink}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+        <Border x:Name="B" Background="Transparent" BorderBrush="{DynamicResource Off}" BorderThickness="0,0,0,1" Padding="0,3">
+          <ScrollViewer x:Name="PART_ContentHost"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="Swatch" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="-4,0,4,0"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Grid Width="26" Height="26" Background="Transparent">
+          <Ellipse x:Name="R" Width="24" Height="24" Stroke="{DynamicResource Accent}" StrokeThickness="2" Visibility="Hidden"/>
+          <Ellipse Width="16" Height="16" Fill="{TemplateBinding Background}"/>
+        </Grid>
+        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="R" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+      <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value="0.75"/></Trigger></Style.Triggers>
+    </Style>
+
     <Style x:Key="Rule" TargetType="Border"><Setter Property="Height" Value="1"/><Setter Property="Background" Value="{DynamicResource Line}"/><Setter Property="Margin" Value="0,10"/></Style>
     <Style x:Key="Value" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Soft}"/>
       <Setter Property="Width" Value="52"/><Setter Property="TextAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="DockPanel.Dock" Value="Right"/></Style>
@@ -93,6 +115,11 @@
       <StackPanel x:Name="Presets" Orientation="Horizontal" Margin="78,0,0,4"/>
     </StackPanel>
     <StackPanel x:Name="TintPanel">
+      <DockPanel Margin="0,4"><TextBlock Text="Hex code" Style="{StaticResource Label}"/>
+        <Button x:Name="SaveColor" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="Save" Margin="14,0,0,0"/>
+        <TextBox x:Name="Hex" Style="{StaticResource Field}" MaxLength="9" AutomationProperties.Name="Hex code"/></DockPanel>
+      <DockPanel Margin="0,4"><TextBlock Text="Saved" Style="{StaticResource Label}" VerticalAlignment="Top" Margin="0,4,0,0"/>
+        <WrapPanel x:Name="Saved" MinHeight="26"/></DockPanel>
       <DockPanel><TextBlock Text="Hue" Style="{StaticResource Label}"/><TextBlock x:Name="HueText" Style="{StaticResource Value}"/>
         <Slider x:Name="Hue" Maximum="360" SmallChange="5" LargeChange="20" AutomationProperties.Name="Hue"/></DockPanel>
       <DockPanel><TextBlock Text="Strength" Style="{StaticResource Label}"/><TextBlock x:Name="SatText" Style="{StaticResource Value}"/>

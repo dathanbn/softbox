@@ -22,7 +22,7 @@ namespace Softbox
         readonly Hotkey hotkey = new Hotkey();
         readonly Timer timer = new Timer();
         readonly Tray tray;
-        readonly Flyout flyout;
+        internal readonly Flyout flyout;
         Point lastMouse, anchor;
         DateTime lastMove, armAt;
         bool anchored;
@@ -152,7 +152,7 @@ namespace Softbox
                 if (c.Screens != null) s.Enabled = !named || c.Screens.Contains(i + 1);
                 if (named && !s.Enabled && !Settings.Together) continue;
                 if (c.Kelvin.HasValue) { s.Kelvin = c.Kelvin.Value; s.UseColor = false; }
-                if (c.Color != null) { s.Hue = c.Color[0]; s.Saturation = c.Color[1]; s.UseColor = true; }
+                if (c.Color != null) LightColor.SetHex(s, c.Color);
                 if (c.Brightness.HasValue) s.Brightness = c.Brightness.Value;
                 if (c.Ring.HasValue) { s.Ring = true; s.RingWidth = c.Ring.Value; }
                 if (c.Full) s.Ring = false;

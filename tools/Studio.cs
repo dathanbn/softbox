@@ -184,6 +184,23 @@ namespace Softbox
             app.Run(Command.Parse(new string[] { "on", "--stay", "--screen", "all" }));
             Wait(1700); mouse = new Point(mid.X - 300, mid.Y); Wait(100);
             Check("--stay ignores the mouse", app.On);
+            System.Windows.Controls.TextBox box = (System.Windows.Controls.TextBox)app.flyout.Window.FindName("Hex");
+            box.Text = "#8A2BE2"; Wait(50);
+            bool same = true;
+            foreach (LightWindow w in app.lights.Values) same &= w.BackColor.ToArgb() == unchecked((int)0xFF8A2BE2);
+            Check("typing a hex code lights the screens in that exact color", same && app.lights.Count == ds.Count);
+            box.Text = "#8A2"; Wait(50);
+            Check("half-typed codes wait", app.lights[f.Id].BackColor.ToArgb() == unchecked((int)0xFF8A2BE2));
+            System.Windows.Controls.Button sv = (System.Windows.Controls.Button)app.flyout.Window.FindName("SaveColor");
+            System.Windows.Controls.Panel list = (System.Windows.Controls.Panel)app.flyout.Window.FindName("Saved");
+            sv.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Check("Save adds it", s.Colors.Contains("#8A2BE2") && list.Children.Count == 7);
+            ((System.Windows.Controls.RadioButton)list.Children[3]).RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Wait(50);
+            Check("clicking a saved color uses it", app.lights[f.Id].BackColor.ToArgb() == unchecked((int)0xFF3478F6) && box.Text == "#3478F6");
+            System.Windows.Input.MouseButtonEventArgs rc = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Right);
+            rc.RoutedEvent = System.Windows.UIElement.MouseRightButtonUpEvent;
+            ((System.Windows.UIElement)list.Children[6]).RaiseEvent(rc);
+            Check("right-click removes a saved color", !s.Colors.Contains("#8A2BE2") && list.Children.Count == 6 && app.lights[f.Id].BackColor.ToArgb() == unchecked((int)0xFF3478F6));
             app.Shutdown();
             return failed;
         }
@@ -209,9 +226,26 @@ namespace Softbox
             Check("50% gives half the light " + c.R, Math.Abs(Math.Pow(c.R / 255.0, 2.2) - 0.5) < 0.01);
             Command m = Command.Parse(new string[] { "on", "--kelvin", "2700K", "--brightness", "80%", "--screen", "1,2", "--stay" });
             Check("command line", m.Verb == "on" && m.Kelvin == 2700 && m.Brightness == 80 && m.Screens.Count == 2 && m.MouseOff == false);
-            double[] h = Command.Parse(new string[] { "--color", "#3478F6" }).Color;
-            c = LightColor.FromHue(h[0], h[1]);
-            Check("color survives hue and back " + c, Math.Abs(c.R / (double)c.B - 0x34 / (double)0xF6) < 0.02 && Math.Abs(c.G / (double)c.B - 0x78 / (double)0xF6) < 0.02);
+            string tf = Path.GetTempFileName();
+            Settings ts = new Settings(tf);
+            int wrong = 0;
+            Random rnd = new Random(1);
+            for (int i = 0; i < 3000; i++)
+            {
+                string code = "#" + rnd.Next(1, 0x1000000).ToString("X6");
+                LightColor.SetHex(ts.For("s" + i), code);
+                ts.Colors.Clear();
+            }
+            ts.Colors.Add("#123456"); ts.Save();
+            Settings tr = new Settings(tf);
+            rnd = new Random(1);
+            for (int i = 0; i < 3000; i++) if (LightColor.HexOf(tr.For("s" + i)) != "#" + rnd.Next(1, 0x1000000).ToString("X6")) wrong++;
+            Check("3000 hex codes show exactly, after saving too (" + wrong + " wrong)", wrong == 0);
+            Check("saved colors are kept", tr.Colors.Count == 1 && tr.Colors[0] == "#123456");
+            File.Delete(tf);
+            ScreenSettings one = new ScreenSettings();
+            Check("short and bare codes", LightColor.SetHex(one, "#38F") && LightColor.HexOf(one) == "#3388FF" && LightColor.SetHex(one, " 3478f6 ") && LightColor.HexOf(one) == "#3478F6");
+            Check("bad codes are refused", !LightColor.SetHex(one, "#12") && !LightColor.SetHex(one, "GGGGGG") && !LightColor.SetHex(one, "") && !LightColor.SetHex(one, "000000") && LightColor.HexOf(one) == "#3478F6");
             Check("bad input is refused", Throws("--kelvin", "99") && Throws("--color", "blue") && Throws("--nope") && Throws("--kelvin"));
             uint mods, vk;
             Check("shortcut", Hotkey.Parse("Ctrl+Alt+L", out mods, out vk) && mods == 3 && vk == 0x4C);

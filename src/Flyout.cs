@@ -29,7 +29,9 @@ namespace Softbox
         readonly Slider kelvin, hue, sat, bright, ringWidth;
         readonly Button hotkey;
         readonly TextBlock hotkeyLabel;
-        readonly Panel screens, which;
+        readonly Panel screens, which, saved;
+        readonly TextBox hex;
+        readonly Button save;
 
         public Flyout(App a)
         {
@@ -45,7 +47,7 @@ namespace Softbox
             white = Get<RadioButton>("White"); tint = Get<RadioButton>("Tint"); full = Get<RadioButton>("Full"); ring = Get<RadioButton>("Ring");
             kelvin = Get<Slider>("Kelvin"); hue = Get<Slider>("Hue"); sat = Get<Slider>("Sat"); bright = Get<Slider>("Bright"); ringWidth = Get<Slider>("RingWidth");
             hotkey = Get<Button>("HotkeyButton"); hotkeyLabel = Get<TextBlock>("HotkeyLabel");
-            screens = Get<Panel>("Screens"); which = Get<Panel>("Which");
+            screens = Get<Panel>("Screens"); which = Get<Panel>("Which"); saved = Get<Panel>("Saved"); hex = Get<TextBox>("Hex"); save = Get<Button>("SaveColor");
 
             power.Click += delegate { app.SetOn(power.IsChecked == true); };
             together.Click += delegate
@@ -75,6 +77,18 @@ namespace Softbox
                 b.Click += delegate { Edit(delegate(ScreenSettings s) { s.Kelvin = kk; }); };
                 Get<Panel>("Presets").Children.Add(b);
             }
+            // Applies as soon as a full code is typed or pasted
+            hex.TextChanged += delegate { if (!loading && hex.Text.Trim().TrimStart('#').Length == 6) UseHex(hex.Text); };
+            hex.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Enter) { UseHex(hex.Text); ShowHex(); hex.SelectAll(); } };
+            hex.LostKeyboardFocus += delegate { if (IsOpen) { UseHex(hex.Text); ShowHex(); } };
+            hex.GotKeyboardFocus += delegate { hex.Dispatcher.BeginInvoke(new Action(hex.SelectAll)); };
+            save.Click += delegate
+            {
+                string c = LightColor.HexOf(Current);
+                if (app.Settings.Colors.Count < Settings.MaxColors && !app.Settings.Colors.Contains(c)) app.Settings.Colors.Add(c);
+                app.Settings.Save();
+                Refresh();
+            };
             kelvin.Background = Gradient(8, delegate(double t) { return LightColor.FromKelvin(2000 + 7000 * t); });
             hue.Background = Gradient(12, delegate(double t) { return LightColor.FromHue(360 * t, 100); });
 
@@ -127,6 +141,43 @@ namespace Softbox
             change(cur);
             if (app.Settings.Together) foreach (Display d in app.Displays) app.For(d).CopyLookFrom(cur);
             app.Apply();
+        }
+
+        void UseHex(string text)
+        {
+            if (!LightColor.SetHex(new ScreenSettings(), text)) return;
+            if (string.Equals("#" + text.Trim().TrimStart('#'), LightColor.HexOf(Current), StringComparison.OrdinalIgnoreCase)) return;
+            Edit(delegate(ScreenSettings s) { LightColor.SetHex(s, text); });
+        }
+
+        void ShowHex()
+        {
+            bool was = loading;
+            loading = true;
+            hex.Text = LightColor.HexOf(Current);
+            loading = was;
+        }
+
+        void ShowSaved(ScreenSettings s)
+        {
+            string now = LightColor.HexOf(s);
+            saved.Children.Clear();
+            foreach (string code in app.Settings.Colors)
+            {
+                string c = code;
+                RadioButton b = new RadioButton();
+                b.Style = (Style)Window.FindResource("Swatch");
+                b.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c));
+                b.GroupName = "saved"; b.IsChecked = c == now;
+                b.ToolTip = c + "\nRight-click to remove";
+                System.Windows.Automation.AutomationProperties.SetName(b, c);
+                Action remove = delegate { app.Settings.Colors.Remove(c); app.Settings.Save(); Refresh(); };
+                b.Click += delegate { UseHex(c); ShowHex(); };
+                b.MouseRightButtonUp += delegate { remove(); };
+                b.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Delete) remove(); };
+                saved.Children.Add(b);
+            }
+            save.Visibility = app.Settings.Colors.Contains(now) || app.Settings.Colors.Count >= Settings.MaxColors ? Visibility.Hidden : Visibility.Visible;
         }
 
         ScreenSettings Current
@@ -184,6 +235,8 @@ namespace Softbox
             Get<TextBlock>("SatText").Text = s.Saturation.ToString("0") + "%";
             Get<TextBlock>("BrightText").Text = s.Brightness.ToString("0") + "%";
             Get<TextBlock>("RingText").Text = s.RingWidth.ToString("0") + "%";
+            if (!hex.IsKeyboardFocused) hex.Text = LightColor.HexOf(s); // never rewrite what is being typed
+            ShowSaved(s);
             sat.Background = Gradient(4, delegate(double t) { return LightColor.FromHue(s.Hue, 100 * t); });
             bright.Background = Gradient(6, delegate(double t) { return LightColor.Dim(LightColor.Of(s), 100 * t); });
             if (!capturing) hotkey.Content = app.Settings.Hotkey.Length > 0 ? app.Settings.Hotkey.Replace("+", " + ") : "None";

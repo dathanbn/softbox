@@ -40,7 +40,7 @@ namespace Softbox
         public void Apply(Display d, ScreenSettings s, bool hideFromCapture)
         {
             area = d.Bounds;
-            BackColor = LightColor.Dim(LightColor.Of(s), s.Brightness);
+            BackColor = LightColor.Shown(s);
             target = 1;
             if (!Visible) Show();
             if (Bounds != area) Native.SetWindowPos(Handle, IntPtr.Zero, area.X, area.Y, area.Width, area.Height, 0x4 | Native.SWP_NOACTIVATE);

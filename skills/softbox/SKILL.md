@@ -17,7 +17,7 @@ Commands: `on`, `off`, `toggle`, `open` (shows the panel), `quit`.
 | Option | Meaning |
 |---|---|
 | `--kelvin 2000-9000` | White light. 2700 is a warm bulb, 5600 is daylight |
-| `--color "#RRGGBB"` | Colored light |
+| `--color "#RRGGBB"` | Colored light, shown exactly. Dark codes give less light unless you add `--brightness 100` |
 | `--brightness 1-100` | Percent |
 | `--screen 2`, `--screen 1,2`, `--screen all` | Which monitors, numbered left to right |
 | `--ring 5-45`, `--full` | Ring around the edge with that width, or the whole screen |

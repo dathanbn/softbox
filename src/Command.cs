@@ -9,7 +9,7 @@ namespace Softbox
     {
         public string Verb = "";
         public double? Kelvin, Brightness, Ring;
-        public double[] Color; // hue, saturation
+        public string Color;
         public bool Full;
         public bool? MouseOff;
         public List<int> Screens;
@@ -48,21 +48,10 @@ namespace Softbox
             return d;
         }
 
-        static double[] Hex(string t)
+        static string Hex(string t)
         {
-            t = t.TrimStart('#');
-            int v;
-            if (t.Length != 6 || !int.TryParse(t, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v))
-                throw new FormatException("--color needs a color like #3478F6");
-            double r = (v >> 16 & 255) / 255.0, g = (v >> 8 & 255) / 255.0, b = (v & 255) / 255.0;
-            double max = Math.Max(r, Math.Max(g, b)), d = max - Math.Min(r, Math.Min(g, b)), h = 0;
-            if (d > 0)
-            {
-                if (max == r) h = (g - b) / d + (g < b ? 6 : 0);
-                else if (max == g) h = (b - r) / d + 2;
-                else h = (r - g) / d + 4;
-            }
-            return new double[] { h * 60, max == 0 ? 0 : d / max * 100 };
+            if (!LightColor.SetHex(new ScreenSettings(), t)) throw new FormatException("--color needs a color like #3478F6");
+            return t;
         }
     }
 }
