@@ -1,28 +1,39 @@
-# Softbox
+# Softbox: turn your monitors into lights
 
-Turn your monitors into lights for video calls and recordings. It lives in the Windows tray, next to the clock.
+![The same webcam shot lit four ways by Softbox: off, 2700K warm white, 5600K daylight and the blue hex color #3478F6](docs/hero.jpg)
 
-[![Softbox launch video](docs/video.jpg)](https://github.com/dathanbn/softbox/releases/latest/download/softbox-launch.mp4)
+Softbox is a free Windows app that uses your monitors as a ring light or key light for video calls, webcam recordings and streams. Pick any warmth or color, and your face is lit by the screens already on your desk. It lives in the tray, next to the clock.
 
-**[Download Softbox.exe](https://github.com/dathanbn/softbox/releases/latest/download/Softbox.exe)** for Windows 10 (2004 or later) and 11. It is one small file with nothing to install.
+**[Download Softbox for Windows](https://github.com/dathanbn/softbox/releases/latest/download/Softbox.exe)**&ensp;·&ensp;[Watch the 20-second video](https://github.com/dathanbn/softbox/releases/latest/download/softbox-launch.mp4)&ensp;·&ensp;[All releases](https://github.com/dathanbn/softbox/releases)
 
-Open it and click the little monitor by the clock. Windows may hide new icons behind the **^** arrow; drag it out to keep it in view. The app isn't code-signed, so Windows may warn you the first time: choose **More info**, then **Run anyway**.
+## Get started
 
-<img src="docs/panel.png" alt="The Softbox panel, set to white" width="348"> <img src="docs/panel-color.png" alt="The Softbox panel, set to a color" width="348">
+1. Download `Softbox.exe` and open it. It's one small file with nothing to install, for Windows 10 (2004 or later) and Windows 11.
+2. Click the little monitor by the clock. If you don't see it, look behind the **^** arrow and drag it out.
+3. Turn on the switch at the top, or press **Ctrl + Alt + L** from anywhere.
 
-## What it does
+The app isn't code-signed, so Windows may warn you the first time. Choose **More info**, then **Run anyway**.
 
-- **Warmth** from 2000K to 9000K, or any color by hex code or slider. Save the ones you like; right-click a saved color to remove it.
-- **Each monitor** on or off, adjusted together or separately.
+## Any white, any color
+
+<img src="docs/panel.png" alt="Softbox panel set to 2700K white, with warmth and brightness sliders" width="348" align="top"> <img src="docs/panel-color.png" alt="Softbox panel set to hex color #3478F6, with saved colors and a hue slider" width="348" align="top">
+
+- **Color temperature** from 2000K to 9000K, with shortcuts for 2700, 3200, 4300 and 5600.
+- **Any hex code**, or mix a color with the sliders. Save the ones you like; right-click a saved color to remove it.
+- **Extra brightness.** Softbox turns the monitor's own brightness up while it's lit, then puts it back. This needs a laptop screen or a monitor with DDC/CI.
+
+## A ring light that leaves room to work
+
+![A desk with one monitor showing a warm ring of light around its edge and a second monitor lit solid blue](docs/ring.jpg)
+
 - **Full screen or a ring** around the edge, so you can still see what's in the middle.
-- **Goes away when the mouse touches the light.** Moving on an unlit monitor is fine. You can turn this off.
-- **Turns the monitor's own brightness up** while it's lit, then puts it back. Needs a laptop screen or a monitor with DDC/CI.
+- **Each monitor** on or off, adjusted together or separately.
 - **Hidden from screen recordings**, so you can light yourself and capture the same screen.
-- **Ctrl + Alt + L** from anywhere. Middle-clicking the tray icon works too.
-
-Warmth is approximate, since every monitor shows color a little differently. Night light and HDR will shift it. Softbox never connects to the internet.
+- **Goes away when the mouse touches the light.** Moving on an unlit monitor is fine, and you can turn this off.
 
 ## Stream Deck, scripts and Claude
+
+Everything works from the command line too:
 
 ```powershell
 Softbox.exe on --kelvin 2700 --brightness 80
@@ -30,12 +41,42 @@ Softbox.exe on --screen 2 --color "#3478F6"
 Softbox.exe toggle
 ```
 
-Commands: `on`, `off`, `toggle`, `open`, `quit`. Options: `--kelvin 2000-9000`, `--color "#RRGGBB"`, `--brightness 1-100`, `--screen 1,2` or `all`, `--ring 5-45`, `--full`, `--until-mouse`, `--stay`. A color shows exactly as written, so a dark one gives less light; add `--brightness 100` for full power.
+| Command or option | What it does |
+|---|---|
+| `on`, `off`, `toggle` | Control the light |
+| `open`, `quit` | Open the panel or close the app |
+| `--kelvin 2000-9000` | Set the warmth |
+| `--color "#RRGGBB"` | Set an exact color |
+| `--brightness 1-100` | Set the brightness |
+| `--screen 1,2` or `all` | Choose the monitors |
+| `--ring 5-45`, `--full` | Ring thickness, or the full screen |
+| `--until-mouse`, `--stay` | Turn off on mouse contact, or stay on |
 
 To ask Claude Code for "a 2700K light until I move the mouse", copy [`skills/softbox`](skills/softbox) into `~/.claude/skills`.
 
-## Build it
+## Questions
 
-`powershell -ExecutionPolicy Bypass -File build.ps1` uses the compiler that comes with Windows. Add `-Tools` for `dist\studio.exe`, which runs the checks (`checks` and `windows`).
+**Can a monitor replace a ring light?**
+For a webcam at a desk, often yes. A bigger, brighter screen closer to your face works best. It won't match a studio light from across the room.
 
-MIT license.
+**Why does my color look dim?**
+A hex code shows exactly as written, so a dark color gives less light. Raise the brightness slider, or add `--brightness 100`, for full power in the same hue.
+
+**Is the color temperature accurate?**
+It's approximate, since every monitor shows color a little differently. Night light and HDR will shift it.
+
+**Does it send anything online?**
+No. Softbox never connects to the internet.
+
+**Is there a Mac version?**
+No, Softbox is for Windows only.
+
+## Build it yourself
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+```
+
+This uses the compiler that comes with Windows. Add `-Tools` for `dist\studio.exe`, which runs the checks (`checks` and `windows`).
+
+[MIT license](LICENSE). The pictures of the desk and its occupant are 3D renders, lit only by the two monitors and a little moonlight.
